@@ -4,15 +4,17 @@ Plateforme proposée pour l'inventaire et le suivi de la sécurité des applicat
 
 ## État
 
-Fondation initiale : application React/Vite, API FastAPI, modèle de données SQLAlchemy/Alembic, PostgreSQL et Redis via Docker Compose. Le registre, l'authentification complète, les moteurs d'audit et les rapports restent à réaliser dans les phases suivantes. Aucun résultat de scan ni statistique fictive n'est fourni.
+L’interface React/Vite permet d’explorer des données simulées et de produire des rapports PDF et Excel. L’API FastAPI utilise SQLAlchemy, Alembic, PostgreSQL et Redis. Le raccordement de l’inventaire et des moteurs d’audit reste à réaliser.
 
-L'emblème fourni par le propriétaire est attendu dans `frontend/public/assets/drc-government-emblem.png`. Il est utilisé sans modification. S'il manque, l'interface affiche une marque typographique.
+L’emblème d’origine se trouve dans `frontend/public/assets/drc-government-emblem.png`. Le seul filigrane de l’interface apparaît dans le bandeau de chaque rubrique. La connexion, le menu et les fenêtres utilisent chacun un emblème en tête. Les documents conservent leur propre mise en page.
+
+Les polices latines variables DM Sans et Manrope sont intégrées à la PWA pour rester disponibles hors connexion. Les fichiers WOFF2 proviennent de Fontsource (`@fontsource-variable/dm-sans` 5.3.1 et `@fontsource-variable/manrope` 5.3.2). Les licences SIL OFL 1.1 figurent dans `frontend/public/licenses/`.
 
 ## Documentation publique
 
 La présentation du projet et le manuel d’utilisation sont téléchargeables en PDF depuis l’écran de connexion de l’[aperçu public](https://propheticpowerfulman.github.io/php-shield-DRC/). Les fichiers servis par l’application se trouvent dans `frontend/public/documents/`.
 
-Sur Windows, `python tools/generate_project_documents.py --document manual` régénère le guide avec ReportLab. Pour une édition avec captures, placez `01-login.png`, `02-overview.png`, `03-module.png` et `04-reports.png` dans `tmp/pdfs/screenshots/`, puis ajoutez `--require-screenshots` à la commande.
+Le manuel illustré présente la connexion, la vue d’ensemble, l’infrastructure et les rapports. Pour le régénérer sous Windows avec ReportLab, enregistrez les captures de ces quatre écrans dans `tmp/pdfs/screenshots/` sous les noms `01-login.png`, `02-overview.png`, `03-module.png` et `04-reports.png`. Exécutez ensuite `python tools/generate_project_documents.py --document manual --require-screenshots`.
 
 ## Prérequis
 
@@ -48,4 +50,4 @@ Backend : `cd backend; pytest`. Frontend : `cd frontend; npm run build`.
 4. Rapports, gouvernance et audit trail.
 5. Essais de bout en bout, validation sécurité et préparation pilote.
 
-Ne lancez d'audits que sur des actifs explicitement autorisés. La publication GitHub Pages ne convient qu'au frontend statique et ne déploie ni API ni données; la configuration reste à activer lorsque l'accès GitHub est disponible.
+Ne lancez d'audits que sur des actifs explicitement autorisés. GitHub Actions publie l’interface statique sur GitHub Pages. L’API et les données nécessitent un hébergement séparé.

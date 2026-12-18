@@ -89,7 +89,7 @@ export default function App(){
       <div className="brand"><img src={emblemUrl} alt="Emblème de la RDC"/><div><strong>PHP-SHIELD <span>RDC</span></strong><small>Sécurité applicative</small></div><button className="close" onClick={()=>setMobile(false)} aria-label="Fermer le menu"><X size={18}/></button></div>
       <div className="scope"><span className="dot"/> {preview?'Aperçu public':'Espace de travail'}</div>
       <nav aria-label="Navigation principale">{nav.map(group=><section key={group.title} aria-label={group.title}><h2 className="nav-group-title">{group.title}</h2>{group.links.map(([name,Icon])=><button key={name} title={name} aria-label={name} aria-current={active===name?'page':undefined} className={active===name?'selected':''} onClick={()=>selectPage(name)}><Icon size={17} aria-hidden="true"/><span>{name}</span></button>)}</section>)}</nav>
-      <div className="sidebar-bottom"><div className="profile"><div className="avatar">{user?.email?.slice(0,2).toUpperCase()||'AP'}</div><div><b>{user?.email||'Aperçu public'}</b><small>{user?.roles?.[0]||'Lecture seule · sans données'}</small></div></div><button className="sidebar-logout" onClick={logout} title="Déconnexion" aria-label="Déconnexion"><LogOut size={15}/><span>Déconnexion</span></button><small className="version">VERSION 0.2.0 · APERÇU TECHNIQUE</small></div>
+      <div className="sidebar-bottom"><div className="profile"><div className="avatar">{user?.email?.slice(0,2).toUpperCase()||'AP'}</div><div><b>{user?.email||'Aperçu public'}</b><small>{user?.roles?.[0]||'Lecture seule · données simulées'}</small></div></div><button className="sidebar-logout" onClick={logout} title="Déconnexion" aria-label="Déconnexion"><LogOut size={15}/><span>Déconnexion</span></button><small className="version">VERSION 0.2.0 · APERÇU TECHNIQUE</small></div>
     </aside>
     <main className="workspace"><header className="app-topbar">
       <button className="sidebar-toggle" onClick={()=>{if(window.innerWidth<=700)setMobile(true);else setCollapsed(!collapsed)}} aria-label={window.innerWidth<=700?'Ouvrir le menu':collapsed?'Développer le menu latéral':'Replier le menu latéral'} title={collapsed?'Développer le menu':'Replier le menu'}><Menu size={18}/></button>
@@ -114,7 +114,6 @@ export default function App(){
                 </button>
               </div>
             </div>
-            <div className="hero-insignia" aria-hidden="true"><ShieldCheck size={56} strokeWidth={1.15}/></div>
           </section>
           <div className={`notice ${preview?'demo-notice':''}`}><div className="notice-icon"><AlertTriangle size={17}/></div><div><b>{preview?'Jeu de démonstration · données simulées':'Plateforme en construction'}</b><p>{preview?'Indicateurs illustratifs uniquement : aucun actif ni résultat réel n’est représenté.':data.notice}</p></div><button aria-label="Aide sur la plateforme" title="Aide" onClick={()=>setHelpOpen(true)}><CircleHelp size={17}/></button></div>
           <div className="section-title"><div><h2>Vue de la posture</h2><p>Inventaire et activité de sécurité</p></div><span className="section-meta">{preview?'Simulation':'Données disponibles'}</span></div>
@@ -153,7 +152,7 @@ export default function App(){
       </div>
     </main>
     {installHelp&&<InstallDialog onClose={()=>setInstallHelp(false)}/>}
-    {helpOpen&&<InfoDialog title="Centre d’aide" onClose={()=>setHelpOpen(false)}><p>PHP-SHIELD RDC est une plateforme proposée pour l’évaluation technique. Les données de sécurité nécessitent une API active et un compte créé par l’administrateur.</p><p>Sur GitHub Pages, seul l’aperçu statique est disponible. Pour créer le premier compte dans l’environnement serveur, exécutez le processus sécurisé de bootstrap administrateur.</p><div className="install-note"><ShieldCheck size={16}/><span>Aucun scan n’est lancé depuis cette page et aucun résultat fictif n’est présenté.</span></div></InfoDialog>}
+    {helpOpen&&<InfoDialog title="Centre d’aide" onClose={()=>setHelpOpen(false)}><p>PHP-SHIELD RDC est une plateforme proposée pour l’évaluation technique. Les données de sécurité nécessitent une API active et un compte créé par l’administrateur.</p><p>Sur GitHub Pages, seul l’aperçu statique est disponible. Pour créer le premier compte dans l’environnement serveur, exécutez le processus sécurisé de bootstrap administrateur.</p><div className="install-note"><ShieldCheck size={16}/><span>Aucun scan n’est lancé depuis cette page. Les chiffres de l’aperçu sont simulés.</span></div></InfoDialog>}
   </div>
 }
 
@@ -164,7 +163,7 @@ function ReportsPage({data,demo}:{data:ReportData;demo:boolean}){
   const completion=data.resolved+data.open_remediations?Math.round(data.resolved/(data.resolved+data.open_remediations)*100):0
   const exportFile=async(format:'pdf'|'excel')=>{setBusy(format);setMessage('');try{if(format==='pdf')await downloadPosturePdf(data,demo);else await downloadPostureExcel(data,demo);setMessage(`Le rapport ${format.toUpperCase()} a été généré et téléchargé.`)}catch(error){setMessage(error instanceof Error?error.message:'La génération du rapport a échoué.')}finally{setBusy(null)}}
   return <section className="report-center">
-    <div className="page-hero report-heading"><div><div className="eyebrow"><span/> GOUVERNANCE · EXPORTS INSTITUTIONNELS</div><h1>Rapports de posture</h1><p>Produisez une synthèse structurée des indicateurs disponibles, prête à partager ou à archiver.</p></div><span className={`report-source ${demo?'is-demo':''}`}><i/>{demo?'JEU DE DÉMONSTRATION':'SOURCE API'}</span></div>
+    <div className="page-hero report-heading"><div className="hero-copy"><div className="eyebrow"><span/> GOUVERNANCE · EXPORTS INSTITUTIONNELS</div><h1>Rapports de posture</h1><p>Produisez une synthèse structurée des indicateurs disponibles, prête à partager ou à archiver.</p><span className={`report-source ${demo?'is-demo':''}`}><i/>{demo?'JEU DE DÉMONSTRATION':'SOURCE API'}</span></div></div>
     {demo&&<div className="report-disclaimer"><Shield size={16}/><span><b>Rapport de démonstration</b> — les valeurs ci-dessous sont synthétiques et ne décrivent aucun actif ni résultat d’audit réel.</span></div>}
     <div className="report-kpis">{[['Applications',data.applications],['Serveurs',data.servers],['Couverture audit',`${coverage}%`],['Constats',findings],['Corrections clôturées',`${completion}%`]].map(([label,value])=><article key={String(label)}><small>{label}</small><b>{value}</b></article>)}</div>
     <div className="report-export-grid">
@@ -191,7 +190,7 @@ const projectDocuments = [
   {
     filename: 'PHP-SHIELD-RDC-Manuel-d-utilisation.pdf',
     title: 'Manuel d’utilisation',
-    description: 'Connexion, navigation et rapports pas à pas',
+    description: 'Guide illustré de quatre captures d’écran',
     Icon: BookOpen,
   },
 ]
@@ -325,7 +324,7 @@ function ModulePage({name,description,onBack}:{name:string;description:string;on
   const view=moduleViews[name]
   const ModuleIcon=navItems.find(item=>item.name===name)?.Icon??Shield
   return <section className={`module-view module-view-${name.toLocaleLowerCase('fr').replaceAll(/[^a-z0-9]+/g,'-')}`}>
-    <div className="page-hero module-heading"><div><div className="eyebrow"><span/> {view?.eyebrow||'MODULE DE LA PLATEFORME'}</div><h1>{name}</h1><p>{view?.summary||description}</p></div><span className="source-chip"><i/> Raccordement en attente</span></div>
+    <div className="page-hero module-heading"><div className="hero-copy"><div className="eyebrow"><span/> {view?.eyebrow||'MODULE DE LA PLATEFORME'}</div><h1>{name}</h1><p>{view?.summary||description}</p><span className="source-chip"><i/> Raccordement en attente</span></div></div>
     <div className="module-facts">{(view?.facts||[]).map(([label,value,note],index)=><article className="module-fact" key={label}><small>{label}</small><b>{value}</b><span>{note}</span><i className={`module-accent accent-${index}`}/></article>)}</div>
     <div className="module-detail"><div className="module-detail-head"><div className="module-mark"><ModuleIcon size={22}/></div><div><span>ESPACE DE TRAVAIL</span><h2>{view?.detailTitle||name}</h2></div><span className="module-status"><i/> EN ATTENTE DE DONNÉES</span></div><div className="module-empty"><div className="module-empty-icon"><HardDrive size={23}/></div><h3>{view?.detailTitle||name}</h3><p>{view?.detail||description}</p><small className="module-guidance">{view?.action||'Consultez le tableau de bord'}</small></div></div>
     <div className="module-bottom"><span>PHP-SHIELD RDC <i>·</i> {view?.eyebrow||'MODULE'}</span><button className="text-link" onClick={onBack}>← Vue d’ensemble</button></div>
@@ -333,10 +332,10 @@ function ModulePage({name,description,onBack}:{name:string;description:string;on
 }
 
 function InstallDialog({onClose}:{onClose:()=>void}){
-  return <InfoDialog title="PHP-SHIELD, à portée de main." onClose={onClose} emblem><p>Ajoutez l’espace de sécurité à l’écran d’accueil pour l’ouvrir dans sa propre fenêtre, comme une application.</p><ol><li><b>Ouvrez le menu de votre navigateur</b><span>Sur iPhone ou iPad, touchez plutôt le bouton Partager dans Safari.</span></li><li><b>Choisissez « Installer » ou « Ajouter à l’écran d’accueil »</b><span>Le libellé varie selon le navigateur et l’appareil.</span></li><li><b>Confirmez l’ajout</b><span>L’icône PHP-SHIELD RDC apparaîtra sur votre écran d’accueil.</span></li></ol><div className="install-note"><ShieldCheck size={16}/><span>L’interface déjà visitée peut s’ouvrir hors connexion. Les inventaires et audits nécessitent une connexion au service.</span></div></InfoDialog>
+  return <InfoDialog title="PHP-SHIELD, à portée de main." onClose={onClose} installation><p>Ajoutez l’espace de sécurité à l’écran d’accueil pour l’ouvrir dans sa propre fenêtre, comme une application.</p><ol><li><b>Ouvrez le menu de votre navigateur</b><span>Sur iPhone ou iPad, touchez plutôt le bouton Partager dans Safari.</span></li><li><b>Choisissez « Installer » ou « Ajouter à l’écran d’accueil »</b><span>Le libellé varie selon le navigateur et l’appareil.</span></li><li><b>Confirmez l’ajout</b><span>L’icône PHP-SHIELD RDC apparaîtra sur votre écran d’accueil.</span></li></ol><div className="install-note"><ShieldCheck size={16}/><span>L’interface déjà visitée peut s’ouvrir hors connexion. Les inventaires et audits nécessitent une connexion au service.</span></div></InfoDialog>
 }
 
-function InfoDialog({title,children,onClose,emblem=false}:{title:string;children:ReactNode;onClose:()=>void;emblem?:boolean}){
+function InfoDialog({title,children,onClose,installation=false}:{title:string;children:ReactNode;onClose:()=>void;installation?:boolean}){
   const dialogRef=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
     const dialog=dialogRef.current
@@ -349,8 +348,8 @@ function InfoDialog({title,children,onClose,emblem=false}:{title:string;children
       onClick={event=>{if(event.target===event.currentTarget)onClose()}}>
       <div className="install-content">
         <button className="install-close" onClick={onClose} aria-label="Fermer"><X size={18}/></button>
-        {emblem&&<div className="install-emblem"><img src={emblemUrl} alt=""/></div>}
-        <div className="install-eyebrow"><Smartphone size={14}/> {emblem?'APPLICATION WEB INSTALLABLE':'PHP-SHIELD RDC · INFORMATION'}</div>
+        <div className="install-emblem"><img src={emblemUrl} alt="Emblème de la RDC"/></div>
+        <div className="install-eyebrow">{installation?<Smartphone size={14}/>:<CircleHelp size={14}/>} {installation?'APPLICATION WEB INSTALLABLE':'PHP-SHIELD RDC · INFORMATION'}</div>
         <h2>{title}</h2>
         {children}
         <button className="install-done" onClick={onClose}>Compris</button>

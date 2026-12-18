@@ -31,7 +31,7 @@ PUBLIC_DOCS = ROOT / "frontend/public/documents"
 FINAL_DOCS = ROOT / "output/pdf"
 SCREENSHOTS = ROOT / "tmp/pdfs/screenshots"
 AUTHOR = "LOKALA LOMBOTO Jonathan"
-TODAY = date(2026, 11, 10)
+PRESENTATION_DATE = date(2026, 11, 10)
 INK = colors.HexColor("#171a1c")
 GRAPHITE = colors.HexColor("#202427")
 STEEL = colors.HexColor("#545d63")
@@ -93,9 +93,10 @@ class CoverGap(Flowable):
 
 
 class ProjectDocument(BaseDocTemplate):
-    def __init__(self, filename: Path, document_no: str, short_title: str):
+    def __init__(self, filename: Path, document_no: str, short_title: str, *, edition_date: date):
         self.document_no = document_no
         self.short_title = short_title
+        self.edition_label = edition_date.strftime("%d/%m/%Y")
         super().__init__(str(filename), pagesize=A4, rightMargin=20 * mm, leftMargin=20 * mm, topMargin=26 * mm, bottomMargin=20 * mm, title=short_title, author=AUTHOR, subject="PHP-SHIELD RDC — document institutionnel")
         frame = Frame(self.leftMargin, self.bottomMargin, PAGE_W - self.leftMargin - self.rightMargin, PAGE_H - self.topMargin - self.bottomMargin, id="main", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
         self.addPageTemplates([PageTemplate(id="all", frames=frame, onPage=self.decorate)])
@@ -115,7 +116,7 @@ class ProjectDocument(BaseDocTemplate):
             canvas.line(38 * mm, 37 * mm, PAGE_W - 38 * mm, 37 * mm)
             canvas.setFont("Institutional", 7)
             canvas.setFillColor(colors.HexColor("#aeb1ae"))
-            canvas.drawCentredString(PAGE_W / 2, 27 * mm, f"{self.short_title.upper()} · VERSION PUBLIQUE · {TODAY.strftime('%d/%m/%Y')}")
+            canvas.drawCentredString(PAGE_W / 2, 27 * mm, f"{self.short_title.upper()} · VERSION PUBLIQUE · {self.edition_label}")
             canvas.setFont("Institutional-Bold", 7)
             canvas.setFillColor(colors.HexColor("#d8c176"))
             canvas.drawCentredString(PAGE_W / 2, 21 * mm, f"{AUTHOR} · FONDATEUR ULTIME ET PROPRIÉTAIRE DU PROJET")
@@ -141,7 +142,7 @@ class ProjectDocument(BaseDocTemplate):
             canvas.line(20 * mm, 15 * mm, PAGE_W - 20 * mm, 15 * mm)
             canvas.setFont("Institutional", 6.4)
             canvas.setFillColor(MUTED)
-            canvas.drawString(20 * mm, 10.5 * mm, "ÉDITION PUBLIQUE · " + TODAY.strftime("%d/%m/%Y"))
+            canvas.drawString(20 * mm, 10.5 * mm, "ÉDITION PUBLIQUE · " + self.edition_label)
             canvas.setFont("Institutional-Bold", 6.4)
             canvas.setFillColor(STEEL)
             canvas.drawCentredString(PAGE_W / 2, 10.5 * mm, AUTHOR)
@@ -358,7 +359,7 @@ def add_project_document(path: Path) -> None:
         ["Périmètre", "Ensemble explicite des actifs, opérations et limites autorisés pour une analyse."],
     ], [36 * mm, 134 * mm]))
     story.extend([Spacer(1, 13), note("Propriété du projet", f"PHP-SHIELD RDC est présenté dans ce dossier comme un projet fondé et détenu par {AUTHOR}. Toute décision d’adoption ou de déploiement institutionnel reste soumise à l’évaluation des autorités compétentes.", colors.HexColor("#e8e3d2"), GOLD)])
-    doc = ProjectDocument(path, "01", "Présentation du projet")
+    doc = ProjectDocument(path, "01", "Présentation du projet", edition_date=PRESENTATION_DATE)
     doc.build(story)
 
 
@@ -367,25 +368,30 @@ def add_screenshot(story: list[Flowable], filename: str, caption: str):
     if not image_path.exists():
         raise FileNotFoundError(f"The illustrated user manual requires a real application screenshot at {image_path}")
     im = Image(str(image_path))
-    max_width = PAGE_W - 44 * mm
+    frame_width = PAGE_W - 40 * mm
+    padding = 4
+    max_width = frame_width - 2 * padding
     max_height = 106 * mm
     scale = min(max_width / im.imageWidth, max_height / im.imageHeight)
     im.drawWidth = im.imageWidth * scale
     im.drawHeight = im.imageHeight * scale
-    frame = Table([[im]], colWidths=[max_width], hAlign="CENTER", style=TableStyle([
+    frame = Table([[im]], colWidths=[frame_width], hAlign="CENTER", style=TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.white), ("BOX", (0, 0), (-1, -1), .7, LINE),
-        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("LEFTPADDING", (0, 0), (-1, -1), padding), ("RIGHTPADDING", (0, 0), (-1, -1), padding),
+        ("TOPPADDING", (0, 0), (-1, -1), padding), ("BOTTOMPADDING", (0, 0), (-1, -1), padding),
     ]))
-    story.extend([frame, P(caption, "caption")])
+    story.append(KeepTogether([frame, P(caption, "caption")]))
 
 
 def add_manual_document(path: Path, *, screenshots: bool) -> None:
     story: list[Flowable] = []
+    edition_date = date.today()
+    doc = ProjectDocument(path, "02", "Manuel d’utilisation", edition_date=edition_date)
 
     def figure(number: int, filename: str, caption: str, steps: list[tuple[str, str]]) -> None:
         if screenshots:
-            add_screenshot(story, filename, f"Figure {number} · {caption}")
+            add_screenshot(story, filename, f"Capture {number:02d} · {caption}")
             return
         step_width = 170 * mm / len(steps)
         flow = Table(
@@ -403,126 +409,142 @@ def add_manual_document(path: Path, *, screenshots: bool) -> None:
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
             ]),
         )
-        story.append(KeepTogether([flow, P(f"Schéma {number} · {caption}", "caption")]))
+        story.append(KeepTogether([flow, P(f"Schéma {number:02d} · {caption}", "caption")]))
 
-    cover(story, "02", "MANUEL D’UTILISATION", "Guide utilisateur", "Parcours détaillé de l’espace PHP-SHIELD RDC, de la connexion aux exports.", "GUIDE PRATIQUE · VERSION PUBLIQUE · NOVEMBRE 2026")
-    section_intro(story, "Manuel d’utilisation", "Ce guide accompagne l’utilisateur dans l’aperçu public actuel et explique les limites à connaître avant un environnement connecté.")
-    edition = "Les captures proviennent de l’application publiée." if screenshots else "Les schémas de parcours reprennent les commandes de l’interface."
+    cover(story, "02", "MANUEL D’UTILISATION", "Guide utilisateur", "Parcours détaillé de l’espace PHP-SHIELD RDC, de la connexion aux exports.", f"GUIDE PRATIQUE · ÉDITION DU {doc.edition_label}")
+    section_intro(story, "Manuel d’utilisation", "Découvrez l’aperçu public, apprenez à lire ses indicateurs et téléchargez votre premier rapport.")
+    edition = ("Les quatre captures d’écran montrent la version de production de PHP-SHIELD RDC exécutée localement."
+               if screenshots else "Les schémas de parcours reprennent les commandes de l’interface.")
     story.extend([note("Édition publique", f"{edition} Les valeurs de l’aperçu sont simulées. Ouvrez <link href='https://propheticpowerfulman.github.io/php-shield-DRC/' color='#61501d'><u>PHP-SHIELD RDC</u></link> pour suivre les étapes dans l’application."), P("Repères rapides", "h2"), data_table([
         ["Vous voulez…", "Où aller"], ["Découvrir l’application sans compte serveur", "Depuis l’écran de connexion, choisir « Ouvrir l’aperçu public »."],
         ["Tester la navigation", "Utiliser le menu latéral ou rechercher un module dans l’en-tête."],
         ["Générer un rapport", "Ouvrir Rapports, contrôler le badge de source, puis choisir PDF ou Excel."],
         ["Installer l’application", "Choisir Installer la PWA et suivre les étapes du navigateur."],
-        ["Obtenir un accès institutionnel", "Contacter l’administrateur; aucun compte public ne peut être créé depuis l’interface."],
-    ], [58 * mm, 112 * mm]), Spacer(1, 10), P("Sommaire", "h2"), *[P(x, "toc") for x in ["01  Préparer l’accès", "02  Lire l’écran de connexion", "03  Ouvrir l’aperçu de démonstration", "04  Comprendre le tableau de bord", "05  Naviguer dans les modules", "06  Utiliser la recherche", "07  Produire un rapport PDF ou Excel", "08  Personnaliser et installer la PWA", "09  Affichage mobile et tablette", "10  Dépannage et sécurité", "11  Foire aux questions"]], PageBreak()])
+        ["Obtenir un accès institutionnel", "Contacter l’administrateur de votre organisation."],
+    ], [58 * mm, 112 * mm]), Spacer(1, 10), P("Sommaire", "h2"), *[P(x, "toc") for x in ["01  Préparer l’accès", "02  Lire l’écran de connexion", "03  Ouvrir l’aperçu de démonstration", "04  Comprendre le tableau de bord", "05  Naviguer dans les modules", "06  Utiliser la recherche", "07  Produire un rapport PDF ou Excel", "08  Thème, installation et mise à jour", "09  Affichage mobile et tablette", "10  Dépannage et sécurité", "11  Foire aux questions"]], PageBreak()])
 
     story.extend(heading("01 · Préparer l’accès"))
-    story.extend([P("L’adresse publique de GitHub Pages héberge le frontend PHP-SHIELD RDC. Cette publication permet d’examiner la navigation et l’expérience de démonstration; elle n’exécute ni le backend FastAPI ni la base de données."), P("Pour parcourir l’aperçu", "h2"), *bullets([
+    story.extend([P("La version publique de PHP-SHIELD RDC sur GitHub Pages permet de découvrir les écrans et d’essayer les exports. Seule l’interface y est hébergée. L’accès à des données réelles nécessite un serveur distinct et un compte autorisé."), P("Pour parcourir l’aperçu", "h2"), *bullets([
         "Utiliser un navigateur récent avec JavaScript activé et une connexion HTTPS.",
         "Aucun compte réel n’est requis pour l’aperçu public.",
-        "Les deux documents de référence se téléchargent depuis le bloc « Documentation du projet » du login.",
+        "Les deux documents de référence se téléchargent depuis le bloc « Documentation du projet » de l’écran de connexion.",
         "Pour un environnement de développement connecté, consulter le README et l’administrateur de l’API.",
     ]), P("Accès de démonstration", "h2"), data_table([
         ["Méthode", "Instructions"], ["Par bouton", "Sur l’écran de connexion, choisir « Ouvrir l’aperçu public ». C’est la méthode la plus simple."],
-        ["Par identifiants affichés", "Identifiant : demo@php-shield.cd · Mot de passe : RDC-DEMO-2026. Ces valeurs ouvrent uniquement le mode aperçu de cette édition publique."],
-        ["Données", "Mode lecture seule; aucun scan n’est exécuté et aucune donnée présentée ne décrit un environnement réel."],
+        ["Par identifiants", "Dépliez « Identifiants de démonstration ». Saisissez demo@php-shield.cd dans « Adresse professionnelle » et RDC-DEMO-2026 dans « Mot de passe », puis choisissez « Ouvrir ma session »."],
+        ["Données", "La démonstration reste en lecture seule. Les exemples ne proviennent d’aucune infrastructure réelle."],
     ], [47 * mm, 123 * mm]), Spacer(1, 8), note("Ne pas réutiliser", "Les identifiants ci-dessus ne sont pas des identifiants institutionnels ni un accès au backend privé. Ne transmettez pas de secrets réels à la page de démonstration.", colors.HexColor("#f1e7e3"), RED), PageBreak()])
 
     story.extend(heading("02 · Lire l’écran de connexion"))
-    story.append(P("L’écran d’entrée présente la marque et le contexte de la plateforme, indique l’état du service d’authentification, propose un formulaire de connexion et rend visible l’accès en lecture seule. Depuis cette page, le mode clair/sombre, l’installation PWA et les deux documents du projet sont accessibles."))
-    figure(1, "01-login.png", "Accéder à PHP-SHIELD RDC et à sa documentation.", [
+    story.append(P("Le témoin « API non connectée » indique que le service d’authentification est inaccessible. L’aperçu et les documents restent disponibles. Pour entrer sans compte, sélectionnez « Ouvrir l’aperçu public » sous le formulaire."))
+    figure(1, "01-login.png", "Connexion, accès à la démonstration et téléchargement des deux guides.", [
         ("Connexion", "Saisir les identifiants si le service est connecté."),
         ("Aperçu public", "Ouvrir une session de démonstration depuis l’accueil."),
         ("Documentation", "Télécharger la présentation ou le manuel en PDF."),
     ])
-    story.extend([P("Se connecter", "h2"), *bullets([
-        "Saisir une adresse professionnelle dans le premier champ et le mot de passe fourni par l’administrateur dans le second.",
-        "Utiliser l’icône en forme d’œil pour vérifier la saisie si nécessaire; le bouton « Accès oublié ? » indique le canal actuel de réinitialisation.",
-        "Cliquer sur « Ouvrir ma session ». Une erreur d’authentification est affichée dans la page; aucun compte ne peut s’inscrire lui-même.",
-        "Pour l’aperçu public, préférer le bouton direct plutôt que d’essayer des comptes réels.",
-    ]), P("Télécharger les documents", "h2"), P("Le bloc « Documentation du projet » est accessible depuis l’écran de connexion. « Présentation du projet » expose la vision, l’architecture, les principes de sécurité et la feuille de route. « Manuel d’utilisation » détaille les parcours à suivre dans l’application."), PageBreak()])
+    story.extend([P("Se connecter avec un compte de votre organisation", "h2"), *bullets([
+        "Sur le site privé de votre organisation, vérifiez que le témoin indique « Authentification disponible ».",
+        "Entrez votre adresse professionnelle et votre mot de passe. L’icône en forme d’œil affiche ou masque la saisie.",
+        "Cliquez sur « Ouvrir ma session ». En cas de refus, vérifiez votre adresse et le verrouillage des majuscules.",
+        "La commande « Accès oublié ? » invite à contacter l’administrateur. Elle n’envoie pas de lien par courriel.",
+    ]), P("Télécharger les documents", "h2"), P("Dans « Documentation du projet », sélectionnez « Présentation du projet » pour consulter la vision et la feuille de route, ou « Manuel d’utilisation » pour retrouver ces instructions. Le PDF s’enregistre dans les téléchargements du navigateur."), PageBreak()])
 
     story.extend(heading("03 · Ouvrir l’aperçu de démonstration"))
-    story.extend([P("Après activation de « Ouvrir l’aperçu public », l’interface charge le tableau de bord en mode lecture seule. Le bandeau « Jeu de démonstration · données simulées » reste affiché pour distinguer les valeurs d’exemple de données opérationnelles."), P("Ce que l’aperçu permet", "h2"), *bullets([
+    story.extend([P("Sélectionnez « Ouvrir l’aperçu public ». Dans la vue d’ensemble, le bandeau « Jeu de démonstration · données simulées » confirme l’ouverture de la démonstration en lecture seule."), P("Ce que l’aperçu permet", "h2"), *bullets([
         "Parcourir les vues du menu et la présentation des différents espaces.",
         "Observer le rendu des indicateurs et des graphiques d’illustration.",
         "Tester le thème, la recherche et les exports PDF/Excel de posture.",
-        "Examiner la navigation responsive sur ordinateur, tablette et téléphone.",
+        "Comparer l’affichage sur ordinateur, tablette et téléphone.",
     ]), P("Ce qu’il ne fait pas", "h2"), *bullets([
         "Aucun inventaire réel, audit de code, scan web ou contrôle d’infrastructure n’est lancé.",
-        "Les vues Applications, Infrastructure, Vulnérabilités, Audits et Remédiation sont des espaces préparatoires; elles n’enregistrent pas encore les objets métier.",
-        "Le site Pages ne possède pas de session serveur persistante; l’aperçu est local au navigateur.",
+        "Les rubriques Applications, Infrastructure, Vulnérabilités, Audits et Remédiation décrivent leur futur contenu. Elles ne permettent pas encore d’enregistrer des données.",
+        "L’aperçu s’exécute dans le navigateur. Après un rechargement, rouvrez la démonstration depuis la page de connexion.",
         "Les rapports de posture générés en mode aperçu reprennent des valeurs de démonstration et portent une mention correspondante.",
     ]), Spacer(1, 8), note("Interpréter les graphiques", "Les métriques affichées après entrée en mode démo servent à expliquer les visualisations. Elles ne constituent pas une mesure de maturité, un résultat de scan ou une statistique institutionnelle."), PageBreak()])
 
     story.extend(heading("04 · Comprendre le tableau de bord"))
-    story.append(P("L’en-tête fixe identifie l’espace courant et conserve les principaux outils. Le bandeau annonce le mode de données. Les indicateurs synthétisent les exemples affichés, puis les graphiques montrent l’évolution simulée des audits et la répartition des constats."))
-    figure(2, "02-overview.png", "Ordre de lecture de la vue d’ensemble.", [
+    story.append(P("Repérez d’abord la source des données dans le bandeau. Lisez ensuite les quatre indicateurs de la « Vue de la posture », puis faites défiler la page pour examiner les constats et les graphiques."))
+    figure(2, "02-overview.png", "Vue d’ensemble et indicateurs du jeu de démonstration.", [
         ("Source", "Repérer le bandeau de démonstration."),
         ("Indicateurs", "Lire les volumes et les taux de couverture."),
         ("Graphiques", "Comparer l’activité et la sévérité des constats."),
     ])
     story.extend([P("Lire les indicateurs", "h2"), data_table([
-        ["Zone", "Interprétation"], ["Applications / Serveurs", "Comptages d’exemple pendant la démo; n’indiquent pas un inventaire réel."],
-        ["Couverture d’audit", "Rapport entre les applications auditées et le nombre d’applications illustratives affichées."],
-        ["Corrections clôturées", "Ratio présenté avec la série d’exemple de corrections ouvertes et résolues."],
-        ["Vulnérabilités ouvertes", "Distribution simulée par classe de sévérité; consulter la légende et le bandeau de source."],
-        ["Évolution des audits", "Courbe d’illustration sur six mois, explicitement étiquetée comme série de démonstration."],
-    ], [43 * mm, 127 * mm]), Spacer(1, 8), P("Lorsque l’API est raccordée et retourne des données, l’application doit afficher des états distincts. La version actuelle de l’API renvoie un tableau de bord vide et un message indiquant qu’aucune donnée n’est inventoriée."), PageBreak()])
+        ["Zone", "Comment lire les exemples"], ["Applications / Serveurs", "L’inventaire simulé compte 128 applications et 24 serveurs."],
+        ["Couverture des audits", "96 applications sur 128 ont été auditées, soit 75 %. Il en reste 32."],
+        ["Corrections clôturées", "64 actions sur 75 sont clôturées, soit 85 % après arrondi. Les 11 autres restent ouvertes."],
+        ["Vulnérabilités ouvertes", "Les 75 constats se répartissent en 2 critiques, 9 élevés, 23 modérés et 41 faibles."],
+        ["Évolution des audits", "La courbe passe de 8 audits en juin à 25 en novembre, soit 17 de plus."],
+    ], [43 * mm, 127 * mm]), Spacer(1, 8), P("Le graphique en anneau indique la part de chaque niveau de sévérité. Par exemple, les 2 constats critiques représentent environ 3 % des 75 constats. Consultez les effectifs de la légende pour retrouver les valeurs exactes."), PageBreak()])
 
     story.extend(heading("05 · Naviguer dans les modules"))
-    story.append(P("Le menu latéral est organisé par domaines. Chaque commande ouvre une vue distincte. Sur téléphone, le bouton de menu ouvre le panneau latéral; choisissez une rubrique, puis refermez le panneau avec le bouton × ou en touchant la zone extérieure."))
-    figure(3, "03-module.png", "Accéder à une rubrique et interpréter son état.", [
+    story.append(P("Dans le menu, choisissez « Infrastructure » sous « Pilotage ». Sur téléphone, ouvrez d’abord le menu avec le bouton à trois lignes. Il se referme dès que vous sélectionnez une rubrique. Le titre de la vue reste visible dans l’en-tête."))
+    figure(3, "03-module.png", "Infrastructure. « Raccordement en attente » indique que l’inventaire reste à connecter.", [
         ("Menu ou recherche", "Choisir « Infrastructure », par exemple."),
         ("Module", "Confirmer le nom de la rubrique dans l’en-tête."),
         ("État des données", "Consulter le résumé et les prérequis de raccordement."),
     ])
     story.extend([data_table([
         ["Module", "Ce que présente la vue actuelle", "Niveau fonctionnel"],
-        ["Vue d’ensemble", "Posture, métriques et graphiques de l’aperçu.", "Interface raccordée au dashboard; démo simulée ou réponse API vide."],
-        ["Applications", "Registre et état de raccordement.", "Espace d’attente; aucun enregistrement durable."],
-        ["Infrastructure", "Environnements, serveurs et statut de l’inventaire.", "Espace d’attente; aucun inventaire connecté."],
+        ["Vue d’ensemble", "Indicateurs et graphiques.", "Exemples simulés ou données de l’API."],
+        ["Applications", "Registre et état du raccordement.", "Aucune application enregistrée dans l’aperçu."],
+        ["Infrastructure", "Serveurs, environnements et suivi.", "L’inventaire reste à connecter."],
         ["Vulnérabilités", "Registre des constats.", "Aucun résultat réel ne s’affiche."],
-        ["Audits PHP / web", "Préparation et périmètre autorisé.", "Moteurs non activés; aucun scan automatique."],
+        ["Audits PHP et Audits web", "Configuration PHP et périmètres web.", "Moteurs inactifs. Aucun audit automatique."],
         ["Remédiation", "Suivi d’actions et d’échéances.", "Module métier à raccorder."],
         ["Rapports", "Export de posture PDF/Excel.", "Fonction d’export prête à partir des valeurs visibles."],
-        ["Utilisateurs & rôles", "Informations sur les identités.", "Création de comptes côté serveur uniquement."],
-        ["Paramètres", "État des services et options d’interface.", "Thème stocké localement; paramètres sensibles non modifiables."],
+        ["Utilisateurs &amp; rôles", "Comptes et habilitations.", "Création des comptes côté serveur."],
+        ["Paramètres", "Services et préférences d’affichage.", "Thème conservé sur l’appareil."],
     ], [32 * mm, 70 * mm, 68 * mm]), PageBreak()])
 
     story.extend(heading("06 · Utiliser la recherche"))
-    story.extend([P("La recherche est dans l’en-tête fixe. Sur ordinateur, saisir un terme dans le champ ou utiliser le raccourci Ctrl+K (⌘K sur Mac). Sur mobile, toucher la loupe ouvre un panneau sous l’en-tête; la liste reste accessible sans quitter la vue."), *bullets([
-        "La liste initiale présente les sections accessibles; taper un nom réduit les résultats.",
-        "Choisir un résultat ouvre sa vue dédiée.",
-        "La touche Entrée sélectionne le premier résultat filtré; Échap, le bouton × ou un clic hors panneau ferment la recherche.",
-        "La recherche porte sur la navigation interne, pas sur le contenu des actifs ni sur des données serveur.",
-    ]), P("Navigation latérale", "h2"), P("Sur ordinateur, utiliser le bouton à trois lignes dans l’en-tête pour replier ou déployer le menu. Le choix est conservé sur l’appareil. Sur téléphone, le même bouton ouvre un tiroir par-dessus la vue; le voile extérieur permet de le fermer."), note("Raccourci", "Ctrl+K (Windows/Linux) ou ⌘K (macOS) ouvre rapidement la recherche. Si le navigateur intercepte ce raccourci, utiliser la loupe ou le champ directement."), PageBreak()])
+    story.extend([P("La recherche se trouve dans l’en-tête fixe. Sur ordinateur, placez le curseur dans le champ de recherche. Sur téléphone, touchez la loupe pour afficher ce champ sous l’en-tête."), *bullets([
+        "Tapez « vulner » sans accent. La recherche propose « Vulnérabilités » même si la casse ou les accents diffèrent.",
+        "Sélectionnez une rubrique ou appuyez sur Entrée pour ouvrir le premier résultat.",
+        "Appuyez sur Échap, touchez la croix ou cliquez hors du panneau pour fermer la recherche.",
+        "La recherche parcourt les noms des rubriques. Pour retrouver un serveur précis, il faudra disposer d’un inventaire connecté.",
+    ]), P("Navigation latérale", "h2"), P("Sur ordinateur, utilisez le bouton à trois lignes pour replier ou déployer le menu. Le navigateur conserve ce choix. Sur téléphone, ce bouton ouvre le menu par-dessus la vue. Touchez la zone extérieure pour le fermer."), note("Raccourci", "Appuyez sur Ctrl + K sous Windows ou Linux, ou sur Commande + K sous macOS. Si le navigateur intercepte ce raccourci, utilisez la loupe ou le champ de recherche."), PageBreak()])
 
     story.extend(heading("07 · Produire un rapport PDF ou Excel"))
-    story.append(P("Le module Rapports affiche une synthèse des valeurs accessibles, le niveau de source et deux actions d’export. En mode aperçu, le badge et l’avertissement identifient le jeu simulé. En mode API, les valeurs viennent du dashboard renvoyé par le service."))
-    figure(4, "04-reports.png", "Contrôler la provenance puis exporter un rapport.", [
+    story.append(P("Ouvrez « Rapports » dans la rubrique « Gouvernance ». Vérifiez la mention « Jeu de démonstration » ou « Source API » au-dessus des cinq indicateurs. L’aperçu du contenu reprend les valeurs qui serviront à l’export."))
+    figure(4, "04-reports.png", "Rapports de posture. Vérifiez la source avant de choisir le PDF ou le classeur Excel.", [
         ("Rapports", "Ouvrir le centre des rapports depuis le menu."),
         ("Provenance", "Vérifier le badge de source et les valeurs de synthèse."),
         ("Export", "Choisir « Télécharger le PDF » ou « Télécharger le classeur »."),
     ])
     story.extend([P("Exporter en PDF", "h2"), *bullets([
-        "Vérifier le badge de provenance et la mention démo/API.",
+        "Comparez la couverture et le nombre de constats avec ceux de la vue d’ensemble.",
         "Cliquer sur « Télécharger le PDF » et attendre le message de réussite.",
         "Le document inclut la posture synthétique, la date, l’emblème, un filigrane, les valeurs accessibles et une mention de données simulées si l’aperçu est actif.",
         "Ouvrir le PDF téléchargé et vérifier les métadonnées, les indicateurs et la provenance avant de le diffuser.",
     ]), P("Exporter en Excel", "h2"), *bullets([
         "Choisir « Télécharger le classeur ». Le fichier XLSX s’ouvre dans Excel ou un tableur compatible.",
-        "Les onglets Synthèse, Sévérité et Notes structurent les valeurs et leur provenance.",
-        "Vérifier le bandeau « Données de démonstration » avant tout partage de classeur issu de l’aperçu.",
+        "Consultez les indicateurs dans « Synthèse », puis la répartition dans « Sévérité ». L’onglet « Notes &amp; méthode » précise l’origine des données.",
+        "Sur la feuille « Synthèse », la mention « DÉMONSTRATION » signale un exemple simulé.",
     ]), note("Contrôle avant diffusion", "Les exports de posture ne sont pas un certificat d’audit. En mode démo, ne pas les présenter comme des résultats d’infrastructure ou des constats validés."), PageBreak()])
 
-    story.extend(heading("08 · Personnaliser et installer la PWA"))
-    story.extend([P("Thème clair/sombre", "h2"), P("Le bouton soleil/lune de l’en-tête permet de passer d’un thème à l’autre. Le choix est mémorisé localement et n’affecte pas les autres utilisateurs. La palette claire utilise des surfaces ivoire/grège douces afin de limiter l’éblouissement."), P("Installer l’application", "h2"), *bullets([
-        "Depuis le login ou le tableau de bord, toucher « Installer la PWA » / « Installer l’app » si le navigateur le propose.",
-        "Confirmer l’installation dans le navigateur. Sur iPhone/iPad, ouvrir le menu Partager de Safari puis « Sur l’écran d’accueil ».",
-        "L’icône utilise l’emblème du projet et l’application s’ouvre dans une fenêtre dédiée selon les capacités du navigateur.",
-        "L’interface déjà visitée peut être disponible hors connexion; les données API et fonctions serveur exigent le service en ligne.",
-    ]), note("Cache et données", "L’installation PWA ne rend pas le backend local ni les modules métier disponibles hors connexion. Ne considérez pas les éléments cachés de l’interface comme une copie hors ligne d’un inventaire réel."), P("Déconnexion", "h2"), P("Depuis le menu latéral, choisir « Déconnexion ». Pour le mode aperçu, cela revient à l’écran de connexion; une session API active est invalidée par la commande de déconnexion côté serveur."), PageBreak()])
+    story.extend(heading("08 · Thème, installation et mise à jour"))
+    story.extend([
+        P("Choisir le thème", "h2"),
+        P("Sur la page de connexion ou dans l’en-tête, touchez le soleil pour passer au thème clair aux tons ivoire. Touchez la lune pour retrouver le thème sombre. Le navigateur mémorise ce choix sur l’appareil."),
+        P("Installer l’application web progressive (PWA)", "h2"),
+        *bullets([
+            "Sélectionnez « Installer la PWA » sur la page de connexion ou « Installer l’app » dans la vue d’ensemble.",
+            "Confirmez la demande du navigateur. Si une fenêtre d’aide apparaît, suivez les étapes indiquées. Sur iPhone ou iPad, ouvrez le menu Partager de Safari, puis choisissez « Sur l’écran d’accueil ».",
+            "Pour rouvrir l’application, touchez son icône sur l’écran d’accueil ou dans votre liste d’applications.",
+        ]),
+        P("Appliquer une mise à jour obligatoire", "h2"),
+        P("Lorsque le navigateur a téléchargé une nouvelle version, la fenêtre « Mise à jour requise » bloque la navigation. Cette étape concerne aussi la version ouverte dans un navigateur."),
+        *bullets([
+            "Sélectionnez « Mettre à jour maintenant » et attendez le rechargement automatique. Si un message d’erreur apparaît, réessayez avec le même bouton.",
+            "Si un autre onglet a déjà activé la nouvelle version, sélectionnez « Recharger l’application ».",
+            "Le thème et la préférence du menu latéral sont conservés. Si l’écran de connexion réapparaît, choisissez « Ouvrir l’aperçu public » pour reprendre la démonstration.",
+        ]),
+        note("Hors connexion", "Le navigateur peut rouvrir l’interface qu’il a conservée sur l’appareil. Pour accéder au service d’authentification ou aux données du serveur, rétablissez la connexion. Téléchargez les deux guides avant de partir hors ligne."),
+        P("Se déconnecter", "h2"),
+        P("Ouvrez le menu latéral et sélectionnez « Déconnexion » en bas du menu. En mode aperçu, vous revenez à l’écran de connexion. En mode connecté, l’application demande aussi au serveur de fermer la session."),
+        PageBreak(),
+    ])
 
     story.extend(heading("09 · Affichage mobile et tablette"))
     story.extend([P("L’interface s’adapte aux écrans étroits : menu latéral en tiroir, cartes d’indicateurs en grille réduite, graphiques empilés, champs de saisie adaptés aux claviers tactiles et panneau de recherche sous l’en-tête fixe."), P("Conseils d’usage sur téléphone", "h2"), *bullets([
@@ -536,9 +558,9 @@ def add_manual_document(path: Path, *, screenshots: bool) -> None:
     story.extend(heading("10 · Dépannage et sécurité"))
     story.append(data_table([
         ["Symptôme", "Cause probable", "Action"],
-        ["Service d’authentification indisponible", "API séparée non déployée ou inaccessible depuis GitHub Pages.", "Choisir l’aperçu public ou demander l’adresse d’un environnement API connecté."],
+        ["API non connectée", "Le serveur d’authentification est inaccessible depuis la page publique.", "Choisir « Ouvrir l’aperçu public » ou demander l’adresse du site privé à votre administrateur."],
         ["Connexion refusée", "Identifiants incorrects, compte inactif ou service indisponible.", "Vérifier la saisie; contacter l’administrateur; ne pas essayer de comptes réels dans l’aperçu."],
-        ["Dashboard vide", "API fondation renvoyant intentionnellement des compteurs nuls.", "Confirmer l’URL du service et l’état des modules; ne pas inventer de données."],
+        ["Tableau de bord vide", "Aucune donnée disponible côté serveur.", "Vérifier la source indiquée ou consulter l’aperçu public pour essayer les graphiques."],
         ["PDF/XLSX ne se télécharge pas", "Navigateur bloque les téléchargements ou script d’export interrompu.", "Autoriser les téléchargements pour le site et réessayer; vérifier l’espace disponible."],
         ["PWA non proposée", "Navigateur, HTTPS, manifeste ou service worker requis.", "Recharger le site en HTTPS ou suivre les instructions manuelles d’installation."],
         ["Menu/recherche difficile sur mobile", "Panneau ouvert ou viewport zoomé.", "Fermer avec ×, Échap ou le voile; recentrer la page et toucher le contrôle visé."],
@@ -562,8 +584,7 @@ def add_manual_document(path: Path, *, screenshots: bool) -> None:
     ]
     for q, a in faqs:
         story.extend([P(q, "h2"), P(a)])
-    story.extend([Spacer(1, 10), note("Fin du manuel", f"PHP-SHIELD RDC · Manuel d’utilisation · Document 02 · {TODAY.strftime('%d/%m/%Y')}<br/><b>Fondateur ultime &amp; propriétaire du projet · {AUTHOR}</b>", colors.HexColor("#e8e3d2"), GOLD)])
-    doc = ProjectDocument(path, "02", "Manuel d’utilisation")
+    story.extend([Spacer(1, 10), note("Fin du manuel", f"PHP-SHIELD RDC · Manuel d’utilisation · Document 02 · {doc.edition_label}<br/><b>Fondateur ultime &amp; propriétaire du projet · {AUTHOR}</b>", colors.HexColor("#e8e3d2"), GOLD)])
     doc.build(story)
 
 

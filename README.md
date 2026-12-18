@@ -36,6 +36,8 @@ Interface : `cd frontend; npm install; npm run dev`.
 
 ## Vérifications
 
+Le cycle de mise à jour PWA est vérifié par `cd frontend; node --test tests/service-worker.test.mjs`. Chaque build produit un service worker et une empreinte de version associés au même ensemble de fichiers. Une nouvelle version est proposée dans une fenêtre obligatoire une fois ses fichiers téléchargés. Le bouton active la version et recharge l’onglet. Les autres onglets demandent ensuite leur rechargement.
+
 Backend : `cd backend; pytest`. Frontend : `cd frontend; npm run build`.
 
 ## Phases

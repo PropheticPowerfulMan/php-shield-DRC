@@ -472,6 +472,119 @@ svg { flex-shrink: 0; }
   .report-preview-row { padding-inline: 10px; font-size: 12px; }
   .report-preview-head { padding-inline: 10px; }
 }
+/* The original emblem is reused without recoloring or distortion. */
+:root {
+  --emblem-image: url('/assets/drc-government-emblem.png');
+  --emblem-opacity: .055;
+  --emblem-global-opacity: .075;
+}
+html[data-theme="light"] {
+  --emblem-opacity: .065;
+  --emblem-global-opacity: .08;
+}
+.app-frame {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 85% 0%, var(--gold-soft), transparent 48%), var(--canvas);
+}
+.app-frame::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  top: 22dvh;
+  right: 3vw;
+  width: min(62vw, 650px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--emblem-image) center / contain no-repeat;
+  opacity: var(--emblem-global-opacity);
+  pointer-events: none;
+}
+:where(.sidebar, .app-topbar, .page-hero, .panel, .stat, .sev, .quick-card, .module-detail, .report-preview,
+  .report-export-card, .login-identity, .login-panel, .login-card, .login-documents,
+  .demo-credentials, .popover, .search-results, .install-content, .boot-screen) {
+  isolation: isolate;
+}
+:where(.panel, .stat, .sev, .quick-card, .module-detail, .report-preview, .report-export-card,
+  .login-card, .login-documents, .demo-credentials, .boot-screen) {
+  position: relative;
+}
+:where(.panel, .stat, .sev, .quick-card, .module-detail, .report-preview, .report-export-card,
+  .login-card, .login-documents, .demo-credentials, .popover, .install-content) {
+  overflow: hidden;
+}
+:where(.sidebar, .app-topbar, .page-hero, .panel, .stat, .sev, .quick-card, .module-detail, .report-preview,
+  .report-export-card, .login-panel, .login-card, .login-documents,
+  .demo-credentials, .popover, .search-results, .install-content, .boot-screen)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 4%;
+  width: min(68%, 290px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--emblem-image) center / contain no-repeat;
+  opacity: var(--emblem-opacity);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.sidebar::after { width: 84%; top: 48%; right: 8%; }
+.app-topbar::after { width: 54px; right: 46%; }
+.page-hero::after { width: min(36%, 240px); right: 6%; opacity: .085; }
+.login-panel::after { width: min(85%, 500px); top: 45%; }
+.login-identity::before {
+  inset: auto 2% 12% auto;
+  width: min(90%, 650px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--emblem-image) center / contain no-repeat;
+  opacity: .09;
+  mask-image: none;
+}
+.install-content::after { width: 88%; right: 6%; }
+.panel, .module-detail, .report-preview {
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), 0 10px 24px #0000000a;
+}
+.stat, .quick-card, .report-export-card {
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.stat:hover { border-color: var(--strong-line); }
+.quick-card:hover, .report-export-card:hover:not(:disabled) {
+  box-shadow: 0 7px 20px #00000010;
+}
+.panel-head, .report-preview-head, .module-detail-head {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.report-preview-row:nth-child(even) {
+  background: color-mix(in srgb, var(--raised) 30%, transparent);
+}
+.login-input, .login-document-list a {
+  box-shadow: inset 0 1px 2px #00000008;
+}
+.update-dialog { max-width: 510px; }
+.update-content { padding: clamp(22px, 5vw, 38px); text-align: center; }
+.update-seal { width: 76px; height: 76px; margin: 0 auto 20px; padding: 4px; border: 1px solid var(--gold-line); border-radius: 50%; background: #eeeae0; box-shadow: 0 0 0 7px var(--gold-soft); }
+.update-seal img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.update-eyebrow { display: flex; justify-content: center; align-items: center; gap: 7px; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.update-dialog h2 { margin: 10px 0 12px; font: 800 clamp(25px, 5vw, 32px)/1.12 var(--display); letter-spacing: -.04em; }
+.update-dialog p { margin: 0; line-height: 1.65; }
+.update-checks { display: grid; gap: 8px; margin: 20px 0; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surface) 85%, transparent); list-style: none; text-align: left; }
+.update-checks li { display: flex; align-items: center; gap: 8px; padding: 0; font-size: 12px; }
+.update-checks svg { color: var(--green); }
+.update-dialog .login-submit { min-height: 48px; }
+.update-feedback { min-height: 36px; margin-top: 13px; color: var(--muted); font-size: 12px; }
+.update-spinner { animation: update-spin 1s linear infinite; }
+@keyframes update-spin { to { transform: rotate(360deg); } }
+@media (max-width: 700px) {
+  .app-frame::before { top: 30dvh; width: 90vw; right: 5vw; }
+  .page-hero::after { width: 50%; }
+  .login-identity::before { width: 200px; bottom: -20px; right: -15px; }
+  .install-content::after { width: 90%; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  .update-spinner { animation: none; }
 }

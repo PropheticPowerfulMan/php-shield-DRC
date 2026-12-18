@@ -15,4 +15,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
+      - run: cd frontend && node --test tests/service-worker.test.mjs
       - run: cd frontend && npm install && npm run build
